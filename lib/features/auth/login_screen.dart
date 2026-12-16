@@ -64,15 +64,13 @@ class _LoginScreenState extends State<LoginScreen> {
             _AuthButton(
               icon: Icons.g_mobiledata,
               label: 'Continuer avec Google',
-              onPressed: () =>
-                  context.read<AuthController>().signInWithGoogle(),
+              onPressed: () => _oauth(context, google: true),
             ),
             const SizedBox(height: 12),
             _AuthButton(
               icon: Icons.apple,
               label: 'Continuer avec Apple',
-              onPressed: () =>
-                  context.read<AuthController>().signInWithApple(),
+              onPressed: () => _oauth(context, google: false),
             ),
             const SizedBox(height: 12),
             _AuthButton(
@@ -120,6 +118,23 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _oauth(BuildContext context, {required bool google}) async {
+    try {
+      final auth = context.read<AuthController>();
+      if (google) {
+        await auth.signInWithGoogle();
+      } else {
+        await auth.signInWithApple();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Connexion impossible : $e')),
+        );
+      }
+    }
   }
 
   void _continue() {

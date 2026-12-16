@@ -119,10 +119,19 @@ class AuthController extends ChangeNotifier {
       signInDemo();
       return;
     }
-    await SupabaseService.instance.auth.signInWithOAuth(
-      provider,
-      redirectTo: Uri.base.origin,
-    );
+    try {
+      // URL complète de l'app (base href incluse : /LiguePro/ sur Pages).
+      final redirectUrl = Uri.base
+          .replace(query: null, fragment: null)
+          .toString();
+      await SupabaseService.instance.auth.signInWithOAuth(
+        provider,
+        redirectTo: redirectUrl,
+      );
+    } catch (e) {
+      debugPrint('OAuth error: $e');
+      rethrow;
+    }
   }
 
   /// Envoie le code OTP par SMS (nécessite un provider SMS configuré
