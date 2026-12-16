@@ -27,7 +27,12 @@ class SupabaseService {
     if (!AppConfig.isSupabaseConfigured) return;
     await sb.Supabase.initialize(
       url: AppConfig.supabaseUrl,
-      anonKey: AppConfig.supabaseAnonKey,
+      publishableKey: AppConfig.supabasePublishableKey.isNotEmpty
+          ? AppConfig.supabasePublishableKey
+          : null,
+      anonKey: AppConfig.supabaseAnonKey.isNotEmpty
+          ? AppConfig.supabaseAnonKey
+          : null,
       authOptions: const sb.FlutterAuthClientOptions(
         authFlowType: sb.AuthFlowType.pkce,
       ),

@@ -8,8 +8,16 @@ class AppConfig {
 
   static const String supabaseUrl =
       String.fromEnvironment('SUPABASE_URL', defaultValue: '');
+
+  /// Nouvelle clé publishable Supabase (format sb_publishable_...).
+  /// L'ancienne anon key JWT (eyJ...) reste acceptée via SUPABASE_ANON_KEY.
+  static const String supabasePublishableKey =
+      String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: '');
   static const String supabaseAnonKey =
       String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
+
+  static String get supabaseKey =>
+      supabasePublishableKey.isNotEmpty ? supabasePublishableKey : supabaseAnonKey;
 
   static const String fedapayPublicKey =
       String.fromEnvironment('FEDAPAY_PUBLIC_KEY', defaultValue: '');
@@ -17,5 +25,5 @@ class AppConfig {
       String.fromEnvironment('FEDAPAY_SECRET_KEY', defaultValue: '');
 
   static bool get isSupabaseConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+      supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 }

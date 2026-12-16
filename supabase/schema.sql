@@ -261,12 +261,17 @@ insert into storage.buckets (id, name, public) values
   ('posts', 'posts', true),
   ('stories', 'stories', true);
 
+-- Règle : les fichiers doivent être stockés sous un dossier nommé
+-- par l'UUID de l'utilisateur : posts/<uid>/video.mp4
 create policy "avatars_public" on storage.objects for select using (bucket_id = 'avatars');
 create policy "avatars_write" on storage.objects for insert to authenticated
-  with check (bucket_id = 'avatars' and owner = auth.uid()::text);
+  with check (bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "posts_public" on storage.objects for select using (bucket_id = 'posts');
 create policy "posts_write" on storage.objects for insert to authenticated
-  with check (bucket_id = 'posts' and owner = auth.uid()::text);
+  with check (bucket_id = 'posts'
+    and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "stories_public" on storage.objects for select using (bucket_id = 'stories');
 create policy "stories_write" on storage.objects for insert to authenticated
-  with check (bucket_id = 'stories' and owner = auth.uid()::text);
+  with check (bucket_id = 'stories'
+    and (storage.foldername(name))[1] = auth.uid()::text);
