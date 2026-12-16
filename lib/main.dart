@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 
 import 'core/auth/auth_controller.dart';
 import 'core/router/app_router.dart';
+import 'core/supabase/supabase_client.dart';
 import 'core/theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseService.initialize(); // no-op si clés absentes
   runApp(const LigueProApp());
 }
 
@@ -15,7 +18,7 @@ class LigueProApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => AuthController(),
+      create: (_) => AuthController()..init(),
       child: const _LigueProMaterialApp(),
     );
   }

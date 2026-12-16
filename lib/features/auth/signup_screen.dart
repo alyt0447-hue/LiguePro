@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../../core/auth/auth_controller.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Inscription / connexion par numéro de téléphone + mot de passe.
-/// Le code OTP SMS sera branché sur Supabase Auth (Sprint 1).
+/// Inscription / connexion par numéro de téléphone + code OTP SMS
+/// (Supabase Auth — nécessite un provider SMS configuré côté Supabase).
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -15,21 +17,51 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _obscure = true;
+  final _otpController = TextEditingController();
+  bool _otpSent = false;
+  bool _loading = false;
 
   @override
   void dispose() {
     _phoneController.dispose();
-    _passwordController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    if (_formKey.currentState!.validate()) {
-      // TODO(Sprint 1): appel Supabase Auth signInWithPhone / OTP SMS.
-      context.push('/role');
+  Future<void> _sendOtp() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _loading = true);
+    try {
+      await context.read<AuthController>().sendPhoneOtp(_phoneController.text.trim());
+      setState(() => _otpSent = true);
+    } catch (e) {
+      _snack('Erreur envoi SMS : $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _verify() async {
+    if (_otpController.text.trim().length < 4) {
+      _snack('Code invalide');
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      await context.read<AuthController>().verifyPhoneOtp(
+            _phoneController.text.trim(),
+            _otpController.text.trim(),
+          );
+      // Le router redirigera automatiquement vers /home
+    } catch (e) {
+      _snack('Code incorrect : $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _snack(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -63,6 +95,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
+                  enabled: !_otpSent,
                   decoration: const InputDecoration(
                     labelText: 'Numéro (ex: +223 70 00 00 00)',
                     prefixIcon: Icon(Icons.phone),
@@ -70,28 +103,29 @@ class _SignupScreenState extends State<SignupScreen> {
                   validator: (v) =>
                       (v == null || v.trim().length < 8) ? 'Numéro invalide' : null,
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: _obscure,
-                  decoration: InputDecoration(
-                    labelText: 'Mot de passe',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscure ? Icons.visibility_off : Icons.visibility,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
+                if (_otpSent) ...[
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _otpController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    decoration: const InputDecoration(
+                      labelText: 'Code reçu par SMS',
+                      prefixIcon: Icon(Icons.sms_outlined),
+                      counterText: '',
                     ),
                   ),
-                  validator: (v) => (v == null || v.length < 6)
-                      ? '6 caractères minimum'
-                      : null,
-                ),
+                ],
                 const Spacer(),
                 ElevatedButton(
-                  onPressed: _submit,
-                  child: const Text('Continuer'),
+                  onPressed: _loading ? null : (_otpSent ? _verify : _sendOtp),
+                  child: _loading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_otpSent ? 'Vérifier' : 'Recevoir le code'),
                 ),
                 const SizedBox(height: 16),
               ],

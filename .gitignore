@@ -1,3 +1,13 @@
+# Secrets — jamais commités (clés injectées via --dart-define)
+.env
+.env.*
+*.pem
+*.key
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
 # Miscellaneous
 *.class
 *.log

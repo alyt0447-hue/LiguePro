@@ -64,13 +64,15 @@ class _LoginScreenState extends State<LoginScreen> {
             _AuthButton(
               icon: Icons.g_mobiledata,
               label: 'Continuer avec Google',
-              onPressed: _continue,
+              onPressed: () =>
+                  context.read<AuthController>().signInWithGoogle(),
             ),
             const SizedBox(height: 12),
             _AuthButton(
               icon: Icons.apple,
               label: 'Continuer avec Apple',
-              onPressed: _continue,
+              onPressed: () =>
+                  context.read<AuthController>().signInWithApple(),
             ),
             const SizedBox(height: 12),
             _AuthButton(
@@ -123,7 +125,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void _continue() {
     final auth = context.read<AuthController>();
     auth.selectRole(_role);
-    auth.signInDemo();
+    // Mode démo uniquement : avec Supabase, passer par Google/Apple/téléphone.
+    if (!auth.useSupabase) auth.signInDemo();
   }
 }
 

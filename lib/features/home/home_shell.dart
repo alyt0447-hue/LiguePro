@@ -34,6 +34,15 @@ class _HomeShellState extends State<HomeShell> {
   int get _tabIndex => _navIndex > 2 ? _navIndex - 1 : _navIndex;
 
   @override
+  void initState() {
+    super.initState();
+    // Applique le rôle choisi lors de l'inscription (Supabase).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.auth.applyPendingRole();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Le Super-Admin a son propre tableau de bord.
     if (widget.auth.currentUser?.role == UserRole.superAdmin) {
