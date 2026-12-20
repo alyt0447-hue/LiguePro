@@ -18,6 +18,20 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   UserRole _role = UserRole.joueur;
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _nameController = TextEditingController();
+  bool _isSignUp = false;
+  bool _loading = false;
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +93,82 @@ class _LoginScreenState extends State<LoginScreen> {
               outlined: true,
               onPressed: () => context.push('/register'),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            // ── Email + mot de passe ──────────────────────────────
+            Row(
+              children: [
+                Expanded(child: Divider(color: AppColors.outline)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'ou avec email',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                Expanded(child: Divider(color: AppColors.outline)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_isSignUp)
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  hintText: 'Nom complet',
+                  prefixIcon: Icon(Icons.badge_outlined),
+                ),
+              ),
+            if (_isSignUp) const SizedBox(height: 12),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                hintText: 'Email',
+                prefixIcon: Icon(Icons.mail_outline),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passwordController,
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                hintText: 'Mot de passe',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscure ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                ),
+              ),
+              onSubmitted: (_) => _emailAuth(context),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _loading ? null : () => _emailAuth(context),
+                child: _loading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(_isSignUp ? 'Créer mon compte' : 'Se connecter'),
+              ),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _isSignUp = !_isSignUp),
+              child: Text(
+                _isSignUp
+                    ? 'Déjà un compte ? Se connecter'
+                    : 'Pas de compte ? S\'inscrire',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+            const SizedBox(height: 12),
             const Text(
               'Je suis…',
               textAlign: TextAlign.center,
@@ -109,10 +198,12 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _continue,
-              child: const Text('Entrer sur LiguePro'),
-            ),
+            // Bouton démo : visible uniquement sans backend Supabase
+            if (!context.watch<AuthController>().useSupabase)
+              ElevatedButton(
+                onPressed: _continue,
+                child: const Text('Entrer sur LiguePro (démo)'),
+              ),
             const SizedBox(height: 16),
           ],
         ),
@@ -134,6 +225,43 @@ class _LoginScreenState extends State<LoginScreen> {
           SnackBar(content: Text('Connexion impossible : $e')),
         );
       }
+    }
+  }
+
+  Future<void> _emailAuth(BuildContext context) async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (email.isEmpty || !email.contains('@') || password.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Email valide + mot de passe 6 caractères min'),
+        ),
+      );
+      return;
+    }
+    final auth = context.read<AuthController>();
+    auth.selectRole(_role);
+    setState(() => _loading = true);
+    try {
+      if (_isSignUp) {
+        await auth.signUpWithEmail(
+          email: email,
+          password: password,
+          displayName: _nameController.text.trim().isEmpty
+              ? email.split('@').first
+              : _nameController.text.trim(),
+        );
+      } else {
+        await auth.signInWithEmail(email, password);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur : $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 

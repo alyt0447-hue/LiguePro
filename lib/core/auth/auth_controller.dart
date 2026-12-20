@@ -159,6 +159,35 @@ class AuthController extends ChangeNotifier {
     );
   }
 
+  // ── Email + mot de passe ──────────────────────────────────────────
+
+  Future<void> signInWithEmail(String email, String password) async {
+    if (!useSupabase) {
+      signInDemo();
+      return;
+    }
+    await SupabaseService.instance.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  Future<void> signUpWithEmail({
+    required String email,
+    required String password,
+    required String displayName,
+  }) async {
+    if (!useSupabase) {
+      signInDemo();
+      return;
+    }
+    await SupabaseService.instance.auth.signUp(
+      email: email,
+      password: password,
+      data: {'display_name': displayName},
+    );
+  }
+
   // ── Mode démo (sans backend) ───────────────────────────────────────
 
   void signInDemo() {
